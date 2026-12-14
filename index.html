@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giải Hệ Bất Phương Trình</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; padding: 0; display: flex; height: 100vh; background-color: #f4f7f6; }
+        
+        .left-panel { width: 35%; padding: 25px; background-color: #ffffff; border-right: 1px solid #ddd; overflow-y: auto; box-shadow: 2px 0 10px rgba(0,0,0,0.05); z-index: 10;}
+        .right-panel { width: 65%; display: flex; flex-direction: column; justify-content: center; align-items: center; background-color: #e9ecef; position: relative; padding: 20px;}
+        
+        /* Gói canvas để định vị tương đối (relative) */
+        .canvas-container { position: relative; width: 600px; height: 600px; }
+        canvas { background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px; cursor: grab; }
+        canvas:active { cursor: grabbing; }
+        
+        /* Dời thanh trạng thái vào bên trong canvas (đáy, giữa) */
+        #status-bar { 
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #f1c40f; 
+            color: #2c3e50; 
+            padding: 12px 24px; 
+            border-radius: 30px;
+            font-weight: bold; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); 
+            font-size: 16px;
+            display: none; 
+            text-align: center; 
+            white-space: nowrap;
+            transition: all 0.3s;
+            pointer-events: none; /* Tránh cản trở chuột khi thao tác trên canvas */
+            z-index: 100;
+        }
+
+        h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; margin-top: 0; font-size: 22px;}
+        .header-info { font-size: 13px; color: #7f8c8d; text-align: left; margin-bottom: 20px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;}
+        
+        .step { margin-bottom: 25px; padding: 20px; border: 1px solid #e1e8ed; border-radius: 8px; background-color: #f8f9fa;}
+        .step h3 { margin-top: 0; color: #16a085; font-size: 16px; display: flex; align-items: center; margin-bottom: 15px;}
+        
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #34495e; font-size: 14px;}
+        input[type="number"] { width: 100%; padding: 10px; border: 1px solid #bdc3c7; border-radius: 6px; font-size: 15px;}
+        
+        button { background-color: #3498db; color: white; border: none; padding: 12px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; font-size: 15px; transition: background 0.2s; }
+        button:hover { background-color: #2980b9; }
+        
+        .bpt-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; justify-content: center; background: #fff; padding: 12px; border: 1px solid #dcdde1; border-radius: 6px; }
+        .bpt-row input[type="number"] { width: 65px; text-align: center; padding: 8px; font-weight: bold; color: #2c3e50;}
+        .bpt-row select { padding: 8px; border: 1px solid #bdc3c7; border-radius: 6px; font-weight: bold; font-size: 16px; color: #c0392b;}
+        .bpt-label { font-weight: bold; color: #34495e; width: 50px; font-size: 14px;}
+        .math-text { font-family: 'Times New Roman', Times, serif; font-style: italic; font-size: 18px; font-weight: bold; color: #2c3e50;}
+        
+        .btn-draw { background-color: #27ae60; margin-top: 20px; font-size: 16px; padding: 15px; letter-spacing: 1px;}
+        .btn-draw:hover { background-color: #2ecc71; }
+        
+        .watermark { position: absolute; bottom: 10px; right: 20px; color: #bdc3c7; font-size: 14px; font-style: italic;}
+    </style>
+</head>
+<body>
+    <div class="left-panel">
+        <div class="header-info">Tổ Toán - Tin | Chương trình lớp 10</div>
+        <h2>Thiết lập Hệ Bất Phương Trình</h2>
+        
+        <div class="step" id="step2">
+            <h3>&#9658; Khởi tạo hệ</h3>
+            <div class="input-group">
+                <label>Hệ của bạn gồm bao nhiêu bất phương trình?</label>
+                <input type="number" id="num-bpt" min="1" max="10" value="3">
+            </div>
+            <button id="btn-create">Tạo Form Nhập Liệu</button>
+        </div>
+
+        <div id="dynamic-inputs" style="display: none;">
+            <div class="step" id="step3">
+                <h3>&#9658; Nhập hệ số BPT</h3>
+                <div id="bpt-container"></div>
+            </div>
+            
+            <div class="step" id="step4">
+                <h3>&#9658; Hàm mục tiêu (Tính giá trị)</h3>
+                <div class="bpt-row">
+                    <span class="math-text">T = </span>
+                    <input type="number" id="obj-a" value="2" style="width: 70px;">
+                    <span class="math-text">x +</span>
+                    <input type="number" id="obj-b" value="5" style="width: 70px;">
+                    <span class="math-text">y</span>
+                </div>
+            </div>
+            
+            <button class="btn-draw" id="btn-draw">BẮT ĐẦU VẼ MIỀN NGHIỆM</button>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="canvas-container">
+            <canvas id="oxyCanvas" width="600" height="600"></canvas>
+            <!-- Thanh thông báo được đè vào phía trong (bottom-center) của màn hình đồ thị -->
+            <div id="status-bar"></div>
+        </div>
+        <div class="watermark">Cuộn chuột để Thu/Phóng | Kéo thả để Di chuyển</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('oxyCanvas');
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width;
+        const height = canvas.height;
+        
+        let centerX = width / 2;
+        let centerY = height / 2;
+        let step = 40; 
+        
+        let isDragging = false;
+        let dragStartX, dragStartY;
+        let totalDragDist = 0;
+
+        let equations = []; 
+        let linesRevealed = 0; 
+        let linesShaded = 0;   
+        let hatchPattern = null;
+        let feasibleVertices = [];
+        let shownVerticesCount = 0;
+        let shownTValuesCount = 0; // Biến lưu số lượng giá trị T đã được hiển thị
+        let isDrawingStarted = false;
+
+        function createHatchPattern() {
+            const pCanvas = document.createElement('canvas');
+            pCanvas.width = 16; pCanvas.height = 16;
+            const pCtx = pCanvas.getContext('2d');
+            pCtx.strokeStyle = 'rgba(231, 76, 60, 0.4)'; 
+            pCtx.lineWidth = 2;
+            pCtx.beginPath();
+            pCtx.moveTo(0, 16); pCtx.lineTo(16, 0);
+            pCtx.stroke();
+            return ctx.createPattern(pCanvas, 'repeat');
+        }
+
+        function mathToCanvas(x, y) { return { cx: centerX + x * step, cy: centerY - y * step }; }
+
+        function drawCoordinateSystem() {
+            ctx.clearRect(0, 0, width, height);
+            
+            ctx.strokeStyle = '#ecf0f1'; ctx.lineWidth = 1;
+            for (let x = centerX % step; x <= width; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
+            for (let y = centerY % step; y <= height; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+
+            ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, centerY); ctx.lineTo(width, centerY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(centerX, 0); ctx.lineTo(centerX, height); ctx.stroke();
+
+            ctx.fillStyle = '#2c3e50';
+            ctx.beginPath(); ctx.moveTo(width, centerY); ctx.lineTo(width - 12, centerY - 6); ctx.lineTo(width - 12, centerY + 6); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(centerX, 0); ctx.lineTo(centerX - 6, 12); ctx.lineTo(centerX + 6, 12); ctx.fill();
+
+            ctx.font = 'bold 16px "Times New Roman"';
+            ctx.fillText('x', width - 20, centerY + 25);
+            ctx.fillText('y', centerX + 15, 20);
+            ctx.fillText('O', centerX - 20, centerY + 20);
+            
+            ctx.font = '12px Arial';
+            ctx.fillStyle = '#7f8c8d';
+            
+            let maxUnitsLeft = Math.ceil(centerX / step);
+            let maxUnitsRight = Math.ceil((width - centerX) / step);
+            let maxUnitsUp = Math.ceil(centerY / step);
+            let maxUnitsDown = Math.ceil((height - centerY) / step);
+            let maxUnits = Math.max(maxUnitsLeft, maxUnitsRight, maxUnitsUp, maxUnitsDown);
+            
+            let jump = 1;
+            if (step < 20) jump = 2;
+            if (step < 10) jump = 5;
+            if (step < 5) jump = 10;
+            if (step < 2) jump = 50;
+
+            for(let i = jump; i <= maxUnits; i+=jump) {
+                ctx.fillText(i, centerX + i*step - 4, centerY + 16);
+                ctx.fillText(-i, centerX - i*step - 8, centerY + 16);
+                ctx.fillText(i, centerX - 18, centerY - i*step + 4);
+                ctx.fillText(-i, centerX - 22, centerY + i*step + 4);
+                
+                ctx.beginPath(); ctx.moveTo(centerX + i*step, centerY - 3); ctx.lineTo(centerX + i*step, centerY + 3); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(centerX - i*step, centerY - 3); ctx.lineTo(centerX - i*step, centerY + 3); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(centerX - 3, centerY - i*step); ctx.lineTo(centerX + 3, centerY - i*step); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(centerX - 3, centerY + i*step); ctx.lineTo(centerX + 3, centerY + i*step); ctx.stroke();
+            }
+        }
+
+        function getLinePoints(eq) {
+            let maxU = Math.max(width, height) / step + 20; 
+            let p1, p2;
+            if (Math.abs(eq.b) > 0.001) {
+                p1 = { x: -maxU, y: (eq.c - eq.a * -maxU) / eq.b };
+                p2 = { x: maxU, y: (eq.c - eq.a * maxU) / eq.b };
+            } else {
+                p1 = { x: eq.c / eq.a, y: -maxU };
+                p2 = { x: eq.c / eq.a, y: maxU };
+            }
+            return { cp1: mathToCanvas(p1.x, p1.y), cp2: mathToCanvas(p2.x, p2.y) };
+        }
+
+        function drawLine(eq, isHighlighted, index) {
+            const pts = getLinePoints(eq);
+            ctx.beginPath();
+            ctx.moveTo(pts.cp1.cx, pts.cp1.cy);
+            ctx.lineTo(pts.cp2.cx, pts.cp2.cy);
+            
+            if (eq.sign === '<' || eq.sign === '>') ctx.setLineDash([10, 10]);
+            else ctx.setLineDash([]);
+            
+            ctx.strokeStyle = isHighlighted ? '#2980b9' : '#34495e';
+            ctx.lineWidth = isHighlighted ? 3 : 2;
+            ctx.stroke();
+            ctx.setLineDash([]); 
+
+            ctx.fillStyle = isHighlighted ? '#2980b9' : '#34495e';
+            ctx.font = 'italic bold 16px "Times New Roman"';
+            
+            let labelX = 0, labelY = 0;
+            if (Math.abs(eq.b) > 0.001) {
+                let checkX = (width - centerX) / step - 2; 
+                labelX = checkX;
+                labelY = (eq.c - eq.a * checkX) / eq.b;
+            } else {
+                labelX = eq.c / eq.a;
+                labelY = (height - centerY) / step - 2;
+            }
+            let cpL = mathToCanvas(labelX, labelY);
+            
+            if(cpL.cx < 20) cpL.cx = 20;
+            if(cpL.cx > width - 40) cpL.cx = width - 40;
+            if(cpL.cy < 20) cpL.cy = 20;
+            if(cpL.cy > height - 20) cpL.cy = height - 20;
+
+            ctx.fillText(`(d${index + 1})`, cpL.cx, cpL.cy);
+        }
+
+        function drawAutoShadedRegion(eq) {
+            const pts = getLinePoints(eq);
+            let mathDirX = eq.a;
+            let mathDirY = eq.b;
+            if (eq.sign === '>=' || eq.sign === '>') {
+                mathDirX = -eq.a;
+                mathDirY = -eq.b;
+            }
+            let nx = mathDirX; 
+            let ny = -mathDirY; 
+            let len = Math.sqrt(nx*nx + ny*ny);
+            nx = (nx/len) * 5000; 
+            ny = (ny/len) * 5000;
+
+            ctx.fillStyle = hatchPattern;
+            ctx.beginPath();
+            ctx.moveTo(pts.cp1.cx, pts.cp1.cy);
+            ctx.lineTo(pts.cp2.cx, pts.cp2.cy);
+            ctx.lineTo(pts.cp2.cx + nx, pts.cp2.cy + ny);
+            ctx.lineTo(pts.cp1.cx + nx, pts.cp1.cy + ny);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function computeFeasibleVertices() {
+            let pts = [];
+            for (let i=0; i<equations.length; i++) {
+                for (let j=i+1; j<equations.length; j++) {
+                    let eq1 = equations[i], eq2 = equations[j];
+                    let D = eq1.a * eq2.b - eq2.a * eq1.b;
+                    if (Math.abs(D) > 1e-6) {
+                        let x = (eq1.c * eq2.b - eq2.c * eq1.b) / D;
+                        let y = (eq1.a * eq2.c - eq2.a * eq1.c) / D;
+                        pts.push({x, y});
+                    }
+                }
+            }
+
+            let valid = [];
+            for (let p of pts) {
+                let isFeasible = true;
+                for (let eq of equations) {
+                    let v = eq.a * p.x + eq.b * p.y;
+                    let c = eq.c;
+                    if ((eq.sign === '<=' || eq.sign === '<') && v > c + 1e-5) isFeasible = false;
+                    if ((eq.sign === '>=' || eq.sign === '>') && v < c - 1e-5) isFeasible = false;
+                }
+                if (isFeasible) {
+                    let dup = valid.find(vp => Math.abs(vp.x - p.x) < 1e-3 && Math.abs(vp.y - p.y) < 1e-3);
+                    if (!dup) valid.push(p);
+                }
+            }
+            
+            if (valid.length > 0) {
+                let cx = valid.reduce((sum, p) => sum + p.x, 0) / valid.length;
+                let cy = valid.reduce((sum, p) => sum + p.y, 0) / valid.length;
+                valid.sort((A, B) => Math.atan2(A.y - cy, A.x - cx) - Math.atan2(B.y - cy, B.x - cx));
+            }
+            return valid;
+        }
+        
+        function drawObjectiveResults() {
+            if (shownTValuesCount === 0) return;
+            
+            let objA = parseFloat(document.getElementById('obj-a').value) || 0;
+            let objB = parseFloat(document.getElementById('obj-b').value) || 0;
+
+            let boxWidth = 180;
+            let boxHeight = 40 + shownTValuesCount * 25;
+            // Vẽ ở trong màn hình hiển thị, góc trên bên phải
+            let boxX = width - boxWidth - 15;
+            let boxY = 15;
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 8) : ctx.rect(boxX, boxY, boxWidth, boxHeight);
+            ctx.fill();
+            ctx.strokeStyle = '#2980b9';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            ctx.fillStyle = '#2c3e50';
+            ctx.font = 'bold 16px Arial';
+            ctx.fillText('Giá trị Hàm T', boxX + 40, boxY + 22);
+            
+            ctx.beginPath();
+            ctx.moveTo(boxX + 10, boxY + 32);
+            ctx.lineTo(boxX + boxWidth - 10, boxY + 32);
+            ctx.strokeStyle = '#bdc3c7';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.font = 'bold 16px "Times New Roman"';
+            for (let i = 0; i < shownTValuesCount; i++) {
+                let p = feasibleVertices[i];
+                let T = objA * p.x + objB * p.y;
+                let letter = String.fromCharCode(65 + i);
+                
+                let formatNum = num => Number.isInteger(num) ? num : parseFloat(num.toFixed(2));
+                ctx.fillStyle = '#c0392b';
+                ctx.fillText(`T(${letter}) = ${formatNum(T)}`, boxX + 20, boxY + 55 + i * 25);
+            }
+        }
+
+        function renderScene() {
+            drawCoordinateSystem();
+            
+            for (let i = 0; i < linesShaded; i++) {
+                drawAutoShadedRegion(equations[i]);
+            }
+            
+            for (let i = 0; i < linesRevealed; i++) {
+                let isHighlighted = (i === linesRevealed - 1) && (linesRevealed > linesShaded);
+                drawLine(equations[i], isHighlighted, i);
+            }
+
+            if (linesShaded === equations.length && shownVerticesCount > 0) {
+                for (let i = 0; i < shownVerticesCount; i++) {
+                    let p = feasibleVertices[i];
+                    let cp = mathToCanvas(p.x, p.y);
+                    
+                    ctx.beginPath();
+                    ctx.arc(cp.cx, cp.cy, 6, 0, 2*Math.PI);
+                    ctx.fillStyle = '#e74c3c';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#fff';
+                    ctx.stroke();
+
+                    let letter = String.fromCharCode(65 + i);
+                    ctx.fillStyle = '#c0392b';
+                    ctx.font = 'bold 16px Arial';
+                    
+                    let formatNum = num => Number.isInteger(num) ? num : parseFloat(num.toFixed(2));
+                    let label = `${letter}(${formatNum(p.x)}; ${formatNum(p.y)})`;
+                    
+                    ctx.fillText(label, cp.cx + 8, cp.cy - 12);
+                }
+                
+                drawObjectiveResults();
+            }
+        }
+
+        function updateStatusBar() {
+            const bar = document.getElementById('status-bar');
+            if (!isDrawingStarted) {
+                bar.style.display = 'none';
+                return;
+            }
+
+            bar.style.display = 'block';
+
+            if (linesShaded < linesRevealed) {
+                bar.style.backgroundColor = '#f1c40f'; 
+                bar.innerHTML = `Bước 4: Nhấp chuột để gạch bỏ miền <b style="color:#c0392b">KHÔNG PHẢI NGHIỆM</b> của (d${linesRevealed})`;
+            } else if (linesRevealed < equations.length) {
+                bar.style.backgroundColor = '#3498db'; 
+                bar.style.color = '#fff';
+                bar.innerHTML = `Nhấp chuột tiếp để vẽ đường thẳng (d${linesRevealed + 1}) của hệ.`;
+            } else {
+                bar.style.color = '#2c3e50';
+                if (feasibleVertices.length === 0) {
+                    bar.style.backgroundColor = '#bdc3c7'; 
+                    bar.innerHTML = `&#10004; HOÀN THÀNH! Hệ này vô nghiệm hoặc không tạo thành đa giác kín.`;
+                } else if (shownVerticesCount < feasibleVertices.length) {
+                    bar.style.backgroundColor = '#2ecc71'; 
+                    bar.innerHTML = `&#10004; Nhấp chuột để hiện lần lượt <b style="color:#fff">${feasibleVertices.length} đỉnh</b> của miền nghiệm.`;
+                } else if (shownTValuesCount < feasibleVertices.length) {
+                    bar.style.backgroundColor = '#e67e22'; 
+                    bar.style.color = '#fff';
+                    bar.innerHTML = `Nhấp chuột để tính lần lượt giá trị Hàm T tại các đỉnh.`;
+                } else {
+                    bar.style.backgroundColor = '#27ae60'; 
+                    bar.style.color = '#fff';
+                    bar.innerHTML = `Đã tính xong T! Tìm giá trị Max/Min trong bảng bên phải.`;
+                }
+            }
+        }
+
+        drawCoordinateSystem();
+        hatchPattern = createHatchPattern();
+
+        // ---------------- THAO TÁC CHUỘT (DRAG & ZOOM) ----------------
+        canvas.addEventListener('wheel', function(e) {
+            e.preventDefault(); 
+            const zoomFactor = 1.1;
+            if (e.deltaY < 0) step *= zoomFactor; // Phóng to
+            else step /= zoomFactor; // Thu nhỏ
+            
+            if (step < 0.5) step = 0.5; // Giới hạn max zoom out
+            if (step > 250) step = 250; // Giới hạn max zoom in
+            renderScene();
+        });
+
+        canvas.addEventListener('mousedown', function(e) {
+            isDragging = true;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            totalDragDist = 0;
+        });
+
+        canvas.addEventListener('mousemove', function(e) {
+            if (!isDragging) return;
+            let dx = e.clientX - dragStartX;
+            let dy = e.clientY - dragStartY;
+            
+            centerX += dx;
+            centerY += dy;
+            
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            totalDragDist += Math.abs(dx) + Math.abs(dy);
+            
+            renderScene();
+        });
+
+        canvas.addEventListener('mouseup', function(e) {
+            isDragging = false;
+            if (totalDragDist < 5) {
+                handleCanvasClick();
+            }
+        });
+
+        canvas.addEventListener('mouseleave', function(e) {
+            isDragging = false;
+        });
+
+        // Hàm xử lý Click (tiến trình vẽ)
+        function handleCanvasClick() {
+            if (!isDrawingStarted) return; 
+
+            if (linesShaded < linesRevealed) {
+                linesShaded++;
+                if (linesShaded === equations.length) {
+                    feasibleVertices = computeFeasibleVertices();
+                }
+            } 
+            else if (linesRevealed < equations.length) {
+                linesRevealed++;
+            } 
+            else if (shownVerticesCount < feasibleVertices.length) {
+                shownVerticesCount++;
+            }
+            else if (shownTValuesCount < feasibleVertices.length) {
+                shownTValuesCount++;
+            }
+            
+            updateStatusBar();
+            renderScene();
+        }
+        // -------------------------------------------------------------
+
+        document.getElementById('btn-create').addEventListener('click', function() {
+            const num = parseInt(document.getElementById('num-bpt').value);
+            const container = document.getElementById('bpt-container');
+            const dynamicInputs = document.getElementById('dynamic-inputs');
+            
+            if (isNaN(num) || num < 1) return;
+
+            let defaultValues = [
+                {a: 2, b: 1, sign: '<=', c: 10},
+                {a: 1, b: 2, sign: '<=', c: 14},
+                {a: -1, b: 0, sign: '<=', c: 0},
+                {a: 0, b: -1, sign: '<=', c: 0}
+            ];
+
+            container.innerHTML = '';
+            for (let i = 1; i <= num; i++) {
+                let v = defaultValues[i-1] || {a: 1, b: 1, sign: '<=', c: 5};
+                const row = document.createElement('div');
+                row.className = 'bpt-row';
+                row.innerHTML = `
+                    <span class="bpt-label">(${i})</span>
+                    <input type="number" id="a${i}" value="${v.a}">
+                    <span class="math-text">x +</span>
+                    <input type="number" id="b${i}" value="${v.b}">
+                    <span class="math-text">y</span>
+                    <select id="sign${i}">
+                        <option value="<=" ${v.sign==='<='?'selected':''}>&le;</option>
+                        <option value=">=" ${v.sign==='>='?'selected':''}>&ge;</option>
+                        <option value="<" ${v.sign==='<'?'selected':''}>&lt;</option>
+                        <option value=">" ${v.sign==='>'?'selected':''}>&gt;</option>
+                    </select>
+                    <input type="number" id="c${i}" value="${v.c}">
+                `;
+                container.appendChild(row);
+            }
+            
+            dynamicInputs.style.display = 'block';
+            this.textContent = 'Cập nhật số lượng';
+            
+            isDrawingStarted = false;
+            updateStatusBar();
+            drawCoordinateSystem();
+        });
+
+        document.getElementById('btn-draw').addEventListener('click', function() {
+            const num = parseInt(document.getElementById('num-bpt').value);
+            equations = [];
+            for (let i = 1; i <= num; i++) {
+                let a = parseFloat(document.getElementById(`a${i}`).value) || 0;
+                let b = parseFloat(document.getElementById(`b${i}`).value) || 0;
+                let c = parseFloat(document.getElementById(`c${i}`).value) || 0;
+                let sign = document.getElementById(`sign${i}`).value;
+                
+                if (a === 0 && b === 0) {
+                    alert(`Bất phương trình (${i}) không hợp lệ.`);
+                    return;
+                }
+                equations.push({a, b, c, sign});
+            }
+            
+            // Khôi phục khung nhìn mặc định
+            centerX = width / 2;
+            centerY = height / 2;
+            step = 40;
+
+            isDrawingStarted = true;
+            linesRevealed = 1; 
+            linesShaded = 0;   
+            feasibleVertices = [];
+            shownVerticesCount = 0;
+            shownTValuesCount = 0;
+            
+            updateStatusBar();
+            renderScene();
+        });
+    </script>
+</body>
+</html>
